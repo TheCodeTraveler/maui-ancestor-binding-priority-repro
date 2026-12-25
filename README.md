@@ -1,6 +1,6 @@
 # .NET MAUI: a two-way binding to an ancestor's BindingContext becomes one-way after the first edit
 
-A `Slider` in a list row binds to the page's view model. After the user drags it, it never shows the view model's changes again:
+A `Slider` in a list row binds to the page's view model. After the user drags it, it no longer shows the view model's changes:
 
 ```xml
 <Slider Value="{Binding Volume, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
@@ -27,7 +27,7 @@ workaround: BackgroundColor from a visual state, BindingContext.RowColor of the 
 - **Exit code:** 1 when a control doesn't show the view model's value, 0 when all do.
 - **The steps are the handlers' own:** `SliderHandler` sets `Slider.Value` when the user drags the thumb, and the `CollectionView` handlers set `SelectedItem` when the user taps an item.
 - **Workaround:** bind to the page and go through its `BindingContext` in the path: `{Binding BindingContext.Volume, Source={RelativeSource AncestorType={x:Type ContentPage}}}`.
-- **Other versions:** `dotnet run -c Release -p:MauiVersion=8.0.0-preview.6.8686` shows every value and returns 0. With `10.0.130`, only the `CollectionView` outside a row works, because .NET MAUI 10 doesn't compile that binding.
+- **Other versions:** `dotnet run -c Release -p:MauiVersion=8.0.0-preview.6.8686` shows every value and returns 0. With `10.0.130`, one of the four `bug` lines is right: the `CollectionView`, because .NET MAUI 10 doesn't compile that binding.
 - **Possible fix:** [fix.patch](fix.patch), against dotnet/maui [11.0.20](https://github.com/dotnet/maui/tree/85a476d96bf7ec229fc2101ac8eb7e57fa7cf806), with tests.
 
 The [workflow](.github/workflows/repro.yml) runs on Linux and Windows. It is green only when the four `bug` lines are wrong and everything else is right.
