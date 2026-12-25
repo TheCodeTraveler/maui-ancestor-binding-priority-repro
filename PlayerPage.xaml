@@ -11,12 +11,14 @@
         <CollectionView x:Name="PageList" ItemsSource="{Binding Tracks}" SelectionMode="Single"
                         SelectedItem="{Binding SelectedTrack}" />
 
-        <!-- Bug: each row reads the page's view model -->
+        <!-- Bug: each row reads the page's view model. The Grid matters on 8.0.3 to 8.0.83: there, a slider without it follows the view model -->
         <VerticalStackLayout x:Name="CompiledRows" BindableLayout.ItemsSource="{Binding Tracks}">
             <BindableLayout.ItemTemplate>
                 <DataTemplate x:DataType="local:Track">
-                    <Slider Maximum="100"
-                            Value="{Binding Volume, x:DataType=local:PlayerViewModel, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
+                    <Grid>
+                        <Slider Maximum="100"
+                                Value="{Binding Volume, x:DataType=local:PlayerViewModel, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
+                    </Grid>
                 </DataTemplate>
             </BindableLayout.ItemTemplate>
         </VerticalStackLayout>
@@ -25,8 +27,10 @@
         <VerticalStackLayout x:Name="NotCompiledRows" BindableLayout.ItemsSource="{Binding Tracks}">
             <BindableLayout.ItemTemplate>
                 <DataTemplate x:DataType="{x:Null}">
-                    <Slider Maximum="100"
-                            Value="{Binding Volume, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
+                    <Grid>
+                        <Slider Maximum="100"
+                                Value="{Binding Volume, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
+                    </Grid>
                 </DataTemplate>
             </BindableLayout.ItemTemplate>
         </VerticalStackLayout>
@@ -39,18 +43,20 @@
         <VerticalStackLayout x:Name="VisualStateRows" BindableLayout.ItemsSource="{Binding Tracks}">
             <BindableLayout.ItemTemplate>
                 <DataTemplate x:DataType="local:Track">
-                    <Label Text="{Binding Title}">
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal">
-                                    <VisualState.Setters>
-                                        <Setter Property="TextColor"
-                                                Value="{Binding RowColor, x:DataType=local:PlayerViewModel, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-                    </Label>
+                    <Grid>
+                        <Label Text="{Binding Title}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal">
+                                        <VisualState.Setters>
+                                            <Setter Property="TextColor"
+                                                    Value="{Binding RowColor, x:DataType=local:PlayerViewModel, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Label>
+                    </Grid>
                 </DataTemplate>
             </BindableLayout.ItemTemplate>
         </VerticalStackLayout>
@@ -59,19 +65,21 @@
         <VerticalStackLayout x:Name="WorkaroundRows" BindableLayout.ItemsSource="{Binding Tracks}">
             <BindableLayout.ItemTemplate>
                 <DataTemplate x:DataType="{x:Null}">
-                    <Slider Maximum="100"
-                            Value="{Binding BindingContext.Volume, Source={RelativeSource AncestorType={x:Type ContentPage}}}">
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualState x:Name="Normal">
-                                    <VisualState.Setters>
-                                        <Setter Property="BackgroundColor"
-                                                Value="{Binding BindingContext.RowColor, Source={RelativeSource AncestorType={x:Type ContentPage}}}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-                    </Slider>
+                    <Grid>
+                        <Slider Maximum="100"
+                                Value="{Binding BindingContext.Volume, Source={RelativeSource AncestorType={x:Type ContentPage}}}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal">
+                                        <VisualState.Setters>
+                                            <Setter Property="BackgroundColor"
+                                                    Value="{Binding BindingContext.RowColor, Source={RelativeSource AncestorType={x:Type ContentPage}}}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Slider>
+                    </Grid>
                 </DataTemplate>
             </BindableLayout.ItemTemplate>
         </VerticalStackLayout>
