@@ -1,0 +1,75 @@
+name: repro
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  bug:
+    name: "bug: ancestor's BindingContext as the source (${{ matrix.os }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet build -c Release
+      - name: "The controls don't show the view model's values"
+        run: |
+          exit_code=0
+          dotnet run -c Release --no-build -- bug > run.log || exit_code=$?
+          tr -d '\r' < run.log | tee clean.log
+          test "$exit_code" -eq 1
+          grep -Fx 'bug: Slider in a list row, compiled binding | drag to 40: view model 40 | view model sets 70: slider 40 | WRONG' clean.log
+          grep -Fx 'bug: Slider in a list row, not compiled | drag to 40: view model 40 | view model sets 70: slider 40 | WRONG' clean.log
+          grep -Fx 'bug: CollectionView.SelectedItem, ancestor source | tap Two: view model Two | view model sets null: selected Two | WRONG' clean.log
+          grep -Fx 'bug: TextColor from a visual state in a list row | view model #FF0000 | shown null | WRONG' clean.log
+
+  control:
+    name: "control: inherited BindingContext, and the workaround (${{ matrix.os }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet build -c Release
+      - name: "The controls show the view model's values"
+        run: |
+          dotnet run -c Release --no-build -- control workaround | tr -d '\r' | tee run.log
+          test "$(grep -c ' | ok$' run.log)" -eq 4
+
+  earlier-version:
+    name: "earlier version: .NET MAUI 8 preview 6 is clean"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet build -c Release -p:MauiVersion=8.0.0-preview.6.8686
+      - name: "The same page shows every value"
+        run: |
+          dotnet run -c Release --no-build -p:MauiVersion=8.0.0-preview.6.8686 | tee run.log
+          grep -F 'MAUI 8.0.0-preview.6.8686' run.log
+          test "$(grep -c ' | ok$' run.log)" -eq 8

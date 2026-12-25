@@ -1,0 +1,102 @@
+diff --git a/src/Controls/src/Core/BindingExpression.cs b/src/Controls/src/Core/BindingExpression.cs
+index 157d1ad68c..4db97594be 100644
+--- a/src/Controls/src/Core/BindingExpression.cs
++++ b/src/Controls/src/Core/BindingExpression.cs
+@@ -576,7 +576,7 @@ namespace Microsoft.Maui.Controls
+ 			}
+ 
+ 			binding.Unapply();
+-			binding.Apply(null, target, _targetProperty, false, SetterSpecificity.FromBinding);
++			binding.Apply(null, target, _targetProperty, false, _specificity);
+ 		}
+ 
+ 		void OnElementParentSet(object sender, EventArgs e)
+diff --git a/src/Controls/src/Core/TypedBinding.cs b/src/Controls/src/Core/TypedBinding.cs
+index 884881ccb4..33cdb9f77a 100644
+--- a/src/Controls/src/Core/TypedBinding.cs
++++ b/src/Controls/src/Core/TypedBinding.cs
+@@ -517,7 +517,7 @@ namespace Microsoft.Maui.Controls.Internals
+ 			}
+ 
+ 			Unapply();
+-			Apply(null, target, _targetProperty, false, SetterSpecificity.FromBinding);
++			Apply(null, target, _targetProperty, false, _specificity);
+ 		}
+ 
+ 		void OnElementParentSet(object sender, EventArgs e)
+diff --git a/src/Controls/tests/Core.UnitTests/RelativeSourceBindingTests.cs b/src/Controls/tests/Core.UnitTests/RelativeSourceBindingTests.cs
+index ce64a0ee9c..3c4c68cb51 100644
+--- a/src/Controls/tests/Core.UnitTests/RelativeSourceBindingTests.cs
++++ b/src/Controls/tests/Core.UnitTests/RelativeSourceBindingTests.cs
+@@ -603,6 +603,71 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
+ 			Assert.Null(label2.Text);
+ 		}
+ 
++		[Theory]
++		[InlineData(true, false)]
++		[InlineData(true, true)]
++		[InlineData(false, false)]
++		[InlineData(false, true)]
++		public void TwoWayAncestorBindingContext_ShowsSourceValuesAfterValueIsSet(bool isTyped, bool hasOwnBindingContext)
++		{
++			var entry = new Entry();
++			entry.SetBinding(Entry.TextProperty, CreateAncestorBinding(isTyped, BindingMode.TwoWay));
++			if (hasOwnBindingContext)
++				entry.BindingContext = "row";
++
++			var viewModel = new MockViewModel("initial");
++			var page = new ContentPage { Content = new StackLayout { Children = { entry } } };
++			page.BindingContext = viewModel;
++			Assert.Equal("initial", entry.Text);
++
++			entry.Text = "edited";
++			Assert.Equal("edited", viewModel.Text);
++
++			viewModel.Text = "changed";
++			Assert.Equal("changed", entry.Text);
++
++			entry.Text = "edited again";
++			page.BindingContext = new MockViewModel("replaced");
++			Assert.Equal("replaced", entry.Text);
++		}
++
++		[Theory]
++		[InlineData(true, false)]
++		[InlineData(true, true)]
++		[InlineData(false, false)]
++		[InlineData(false, true)]
++		public void AncestorBindingContextInTriggerSetter_ShowsSourceValues(bool isTyped, bool hasOwnBindingContext)
++		{
++			var label = new Label();
++			label.Triggers.Add(new Trigger(typeof(Label))
++			{
++				Property = VisualElement.IsEnabledProperty,
++				Value = true,
++				Setters = { new Setter { Property = Label.TextProperty, Value = CreateAncestorBinding(isTyped, BindingMode.OneWay) } }
++			});
++			if (hasOwnBindingContext)
++				label.BindingContext = "row";
++
++			var viewModel = new MockViewModel("initial");
++			var page = new ContentPage { Content = new StackLayout { Children = { label } } };
++			page.BindingContext = viewModel;
++			Assert.Equal("initial", label.Text);
++
++			viewModel.Text = "changed";
++			Assert.Equal("changed", label.Text);
++
++			page.BindingContext = new MockViewModel("replaced");
++			Assert.Equal("replaced", label.Text);
++		}
++
++		static BindingBase CreateAncestorBinding(bool isTyped, BindingMode mode)
++		{
++			var source = new RelativeBindingSource(RelativeBindingSourceMode.FindAncestorBindingContext, typeof(MockViewModel));
++			return isTyped
++				? Binding.Create(static (MockViewModel viewModel) => viewModel.Text, mode, source: source)
++				: new Binding(nameof(MockViewModel.Text), mode, source: source);
++		}
++
+ 		internal class PersonViewModel
+ 		{
+ 			public string Name { get; set; }

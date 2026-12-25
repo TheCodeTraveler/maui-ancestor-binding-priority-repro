@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:Repro"
+             x:Class="Repro.PlayerPage"
+             x:DataType="local:PlayerViewModel">
+    <VerticalStackLayout>
+
+        <!-- Controls: the same properties, bound to the inherited BindingContext -->
+        <Slider x:Name="PageSlider" Maximum="100" Value="{Binding Volume}" />
+        <CollectionView x:Name="PageList" ItemsSource="{Binding Tracks}" SelectionMode="Single"
+                        SelectedItem="{Binding SelectedTrack}" />
+
+        <!-- Bug: each row reads the page's view model -->
+        <VerticalStackLayout x:Name="CompiledRows" BindableLayout.ItemsSource="{Binding Tracks}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="local:Track">
+                    <Slider Maximum="100"
+                            Value="{Binding Volume, x:DataType=local:PlayerViewModel, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+
+        <!-- Bug: the same binding, not compiled -->
+        <VerticalStackLayout x:Name="NotCompiledRows" BindableLayout.ItemsSource="{Binding Tracks}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="{x:Null}">
+                    <Slider Maximum="100"
+                            Value="{Binding Volume, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+
+        <!-- Bug: not in a row. Only the compiled binding is affected here -->
+        <CollectionView x:Name="AncestorList" ItemsSource="{Binding Tracks}" SelectionMode="Single"
+                        SelectedItem="{Binding SelectedTrack, x:DataType=local:PlayerViewModel, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
+
+        <!-- Bug: a one-way binding that a visual state sets in a row -->
+        <VerticalStackLayout x:Name="VisualStateRows" BindableLayout.ItemsSource="{Binding Tracks}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="local:Track">
+                    <Label Text="{Binding Title}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal">
+                                    <VisualState.Setters>
+                                        <Setter Property="TextColor"
+                                                Value="{Binding RowColor, x:DataType=local:PlayerViewModel, Source={RelativeSource AncestorType={x:Type local:PlayerViewModel}}}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Label>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+
+        <!-- Workaround: bind to the page, and go through its BindingContext in the path -->
+        <VerticalStackLayout x:Name="WorkaroundRows" BindableLayout.ItemsSource="{Binding Tracks}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate x:DataType="{x:Null}">
+                    <Slider Maximum="100"
+                            Value="{Binding BindingContext.Volume, Source={RelativeSource AncestorType={x:Type ContentPage}}}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor"
+                                                Value="{Binding BindingContext.RowColor, Source={RelativeSource AncestorType={x:Type ContentPage}}}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Slider>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+
+    </VerticalStackLayout>
+</ContentPage>
