@@ -1,5 +1,7 @@
 # .NET MAUI: a two-way binding to an ancestor's BindingContext becomes one-way after the first edit
 
+Issue: [dotnet/maui#42458](https://github.com/dotnet/maui/issues/42458)
+
 A `Slider` in a list row binds to the page's view model. After the user drags it, it no longer shows the view model's changes:
 
 ```xml
